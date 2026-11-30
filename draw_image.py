@@ -81,6 +81,44 @@ def put_lines(d, lines, fnt, x, y, lh, fill=INK):
     return y
 
 
+def centered(d, text, fnt, y, fill=INK):
+    """Draw one line of text horizontally centred on the page."""
+    d.text(((W - d.textlength(text, font=fnt)) / 2, y), text,
+           font=fnt, fill=fill)
+
+
+def cell_centred(d, cx, cell_w, text, fnt, y, fill):
+    """Draw text centred inside a strip cell whose left edge is cx."""
+    d.text((cx + (cell_w - d.textlength(text, font=fnt)) / 2, y), text,
+           font=fnt, fill=fill)
+
+
+def tag_src(d, tag, src, x, y, gap=6):
+    """Red epistemic tag followed by '· source' in grey, on one line."""
+    d.text((x, y), tag, font=F_TAG, fill=RED)
+    tw = d.textlength(tag, font=F_TAG)
+    d.text((x + tw + gap, y), "· " + src, font=F_SRC, fill=GREY)
+
+
+def section_head(d, text, y, rule_off):
+    """Section title in red with a gold rule running to the right edge."""
+    d.text((MX, y), text, font=F_SEC, fill=RED)
+    d.rectangle([MX + rule_off, y + 8, W - MX, y + 9], fill=GOLD)
+
+
+def draw_pin(d, proj, label, lon, lat, dx, dy):
+    """One numbered map pin: red dot, leader line, white-backed label."""
+    px, py = proj(lon, lat)
+    d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=RED,
+              outline=(255, 255, 255), width=1)
+    lx, ly = px + dx, py + dy
+    if abs(dx) > 8 or abs(dy) > 8:
+        d.line([px, py, lx + (4 if dx > 0 else -4), ly + 4], fill=RED, width=1)
+    lw = d.textlength(label, font=F_PIN)
+    d.rectangle([lx - 1, ly - 1, lx + lw + 1, ly + 10], fill=(255, 255, 255))
+    d.text((lx, ly), label, font=F_PIN, fill=RED)
+
+
 # ------------------------------------------------------------------ data
 # (numeral, headline, deck, tag, source, illustration)
 LEADS = [
@@ -278,15 +316,10 @@ def main():
 
     # ---- masthead ----
     d.rectangle([MX, 10, W - MX, 12], fill=GOLD)
-    mast = "THE WORLD IN ONE PAGE"
-    d.text(((W - d.textlength(mast, font=F_MAST)) / 2, 16), mast,
-           font=F_MAST, fill=INK)
-    date = "SUNDAY 29 NOVEMBER 2026"
-    d.text(((W - d.textlength(date, font=F_DATE)) / 2, 50), date,
-           font=F_DATE, fill=INK)
-    sub = "36 STORIES  ·  7 REGIONS  ·  14 FIELDS  —  MORNING EDITION"
-    d.text(((W - d.textlength(sub, font=F_SUB)) / 2, 98), sub,
-           font=F_SUB, fill=RED)
+    centered(d, "THE WORLD IN ONE PAGE", F_MAST, 16)
+    centered(d, "SUNDAY 29 NOVEMBER 2026", F_DATE, 50)
+    centered(d, "36 STORIES  ·  7 REGIONS  ·  14 FIELDS  —  MORNING EDITION",
+             F_SUB, 98, fill=RED)
     d.rectangle([MX, 122, W - MX, 125], fill=GOLD)
 
     # ---- numbers strip ----
@@ -294,10 +327,8 @@ def main():
     cell_w = CW / 6
     for i, (num, lbl) in enumerate(NUMBERS):
         cx = MX + i * cell_w
-        d.text((cx + (cell_w - d.textlength(num, font=F_NUM_MED)) / 2, y0 + 2),
-               num, font=F_NUM_MED, fill=NAVY)
-        d.text((cx + (cell_w - d.textlength(lbl, font=F_NUM_LBL)) / 2, y0 + 27),
-               lbl, font=F_NUM_LBL, fill=GREY)
+        cell_centred(d, cx, cell_w, num, F_NUM_MED, y0 + 2, NAVY)
+        cell_centred(d, cx, cell_w, lbl, F_NUM_LBL, y0 + 27, GREY)
         if i:
             d.line([cx, y0 + 4, cx, y0 + 36], fill=(200, 192, 172), width=1)
     d.rectangle([MX, 170, W - MX, 171], fill=INK)
@@ -338,15 +369,11 @@ def main():
         y = put_lines(d, hl[:3], F_LEAD_H, tx, ly + 10, 17)
         dl = wrap(d, deck, F_LEAD_D, tw)
         put_lines(d, dl[:3], F_LEAD_D, tx, y + 4, 13, fill=(40, 40, 40))
-        d.text((tx, ly + lead_h - 16), tag, font=F_TAG, fill=RED)
-        tw_src = d.textlength(tag, font=F_TAG)
-        d.text((tx + tw_src + 6, ly + lead_h - 16), "· " + src,
-               font=F_SRC, fill=GREY)
+        tag_src(d, tag, src, tx, ly + lead_h - 16)
 
     # ---- mid stories ----
     my = lead_y + 2 * lead_h + 8 + 10
-    d.text((MX, my), "MORE TODAY", font=F_SEC, fill=RED)
-    d.rectangle([MX + 110, my + 8, W - MX, my + 9], fill=GOLD)
+    section_head(d, "MORE TODAY", my, 110)
     mid_y = my + 20
     mid_w = (CW - 24) // 2
     row_h = 32
@@ -360,14 +387,11 @@ def main():
         hw = mid_w - 24
         hl = wrap(d, head, F_MID_H, hw)
         put_lines(d, hl[:1], F_MID_H, hx, y + 1, 13)
-        d.text((hx, y + 17), tag, font=F_TAG, fill=RED)
-        tw = d.textlength(tag, font=F_TAG)
-        d.text((hx + tw + 5, y + 17), "· " + src, font=F_SRC, fill=GREY)
+        tag_src(d, tag, src, hx, y + 17, gap=5)
 
     # ---- ALSO list ----
     ay = mid_y + 6 * row_h + 6
-    d.text((MX, ay), "ALSO ON SUNDAY", font=F_SEC, fill=RED)
-    d.rectangle([MX + 150, ay + 8, W - MX, ay + 9], fill=GOLD)
+    section_head(d, "ALSO ON SUNDAY", ay, 150)
     also_y = ay + 20
     also_w = (CW - 24) // 2
     arow = 13
@@ -397,15 +421,7 @@ def main():
         pts = [proj(lon, lat) for lon, lat in poly]
         d.polygon(pts, fill=LAND, outline=LAND_EDGE)
     for label, lon, lat, dx, dy in PINS:
-        px, py = proj(lon, lat)
-        d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=RED,
-                  outline=(255, 255, 255), width=1)
-        lx, ly = px + dx, py + dy
-        if abs(dx) > 8 or abs(dy) > 8:
-            d.line([px, py, lx + (4 if dx > 0 else -4), ly + 4], fill=RED, width=1)
-        lw = d.textlength(label, font=F_PIN)
-        d.rectangle([lx - 1, ly - 1, lx + lw + 1, ly + 10], fill=(255, 255, 255))
-        d.text((lx, ly), label, font=F_PIN, fill=RED)
+        draw_pin(d, proj, label, lon, lat, dx, dy)
 
     # ---- DATE CHECK footer ----
     fy = 970
